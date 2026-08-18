@@ -1,0 +1,5 @@
+package com.ecommerce.ims.item.dto;
+
+public class ItemRequestDto {
+
+}

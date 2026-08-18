@@ -1,0 +1,5 @@
+package com.ecommerce.ims.item.repository;
+
+public interface ItemRepository {
+
+}

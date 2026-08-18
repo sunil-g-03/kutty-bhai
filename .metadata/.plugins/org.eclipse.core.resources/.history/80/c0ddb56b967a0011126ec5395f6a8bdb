@@ -1,0 +1,42 @@
+package com.ecommerce.ims.auth.service;
+
+import com.ecommerce.ims.auth.entity.UserCredential;
+import com.ecommerce.ims.auth.repository.UserCredentialRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+
+@Service
+public class AuthService {
+
+    @Autowired
+    private UserCredentialRepository repository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private JwtService jwtService;
+
+    public String saveUser(UserCredential credential) {
+        credential.setPassword(passwordEncoder.encode(credential.getPassword()));
+        repository.save(credential);
+        return "User added to the system successfully!";
+    }
+
+    public String generateToken(String username, String rawPassword) {
+        Optional<UserCredential> userOpt = repository.findByUsername(username);
+        
+        if(userOpt.isPresent() && passwordEncoder.matches(rawPassword, userOpt.get().getPassword())) {
+            return jwtService.generateToken(username);
+        } else {
+            throw new RuntimeException("Invalid Access: Incorrect Username or Password");
+        }
+    }
+
+    public void validateToken(String token) {
+        jwtService.validateToken(token);
+    }
+}

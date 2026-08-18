@@ -1,0 +1,5 @@
+package com.ecommerce.ims.auth.controller;
+
+public class AuthController {
+
+}

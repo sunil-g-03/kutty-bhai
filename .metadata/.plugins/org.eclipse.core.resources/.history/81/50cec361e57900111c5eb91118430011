@@ -1,0 +1,5 @@
+package com.ecommerce.ims.auth.entity;
+
+public class UserCredential {
+
+}

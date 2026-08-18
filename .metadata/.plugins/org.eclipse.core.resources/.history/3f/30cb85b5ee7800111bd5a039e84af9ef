@@ -1,0 +1,5 @@
+package com.ecommerce.ims.inventory.controller;
+
+public class InventoryController {
+
+}

@@ -1,0 +1,5 @@
+package com.ecommerce.ims.notification.filter;
+
+public class JwtAuthFilter {
+
+}

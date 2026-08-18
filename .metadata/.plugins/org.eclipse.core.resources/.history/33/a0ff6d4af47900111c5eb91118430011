@@ -1,0 +1,26 @@
+package com.ecommerce.ims.select.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Contact;
+import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.servers.Server;
+
+@Configuration
+public class OpenApiConfig {
+
+    @Bean
+    public OpenAPI customOpenAPI() {
+        return new OpenAPI()
+        		.addServersItem(new Server().url("/"))
+                .info(new Info()
+                        .title("Select Service API")
+                        .version("1.0.0")
+                        .description("API endpoints for handling item selections and order orchestration.")
+                        .contact(new Contact()
+                                .name("IMS Architecture Team")
+                                .email("architecture@ecommerce.com")));
+    }
+}

@@ -1,0 +1,5 @@
+package com.ecommerce.ims.select.dto;
+
+public class SelectionResponseDto {
+
+}

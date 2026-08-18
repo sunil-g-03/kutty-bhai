@@ -1,0 +1,15 @@
+server.port=8082
+spring.application.name=inventory-service
+
+# Database Configuration (MySQL) - Pointing to the unified database 'ims_db'
+spring.datasource.url=jdbc:mysql://localhost:3306/ims
+spring.datasource.username=root
+spring.datasource.password=root
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# JPA / Hibernate Lifecycle Settings
+spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+eureka.instance.prefer-ip-address= true

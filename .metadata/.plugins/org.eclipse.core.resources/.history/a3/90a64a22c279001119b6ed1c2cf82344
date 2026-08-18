@@ -1,0 +1,5 @@
+package com.ecommerce.ims.select.client;
+
+public class ItemFeignClient {
+
+}

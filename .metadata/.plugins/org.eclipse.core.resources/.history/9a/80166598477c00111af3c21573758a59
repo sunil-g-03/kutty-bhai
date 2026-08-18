@@ -1,0 +1,130 @@
+server:
+  port: 8765
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      globalcors:
+        add-to-simple-url-handler-mapping: true
+        corsConfigurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: "*"
+            allowedHeaders: "*"
+      discovery:
+        locator:
+          enabled: true
+          lower-case-service-name: true
+      routes:
+        # ==========================================
+        # PUBLIC ROUTE (No Filter Needed)
+        # ==========================================
+        - id: auth-service
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/auth/**
+
+        # ==========================================
+        # SECURED ROUTES (AuthenticationFilter Attached)
+        # ==========================================
+        - id: item-service
+          uri: lb://ITEM-SERVICE
+          predicates:
+            - Path=/api/items/**
+          filters:
+            - AuthenticationFilter
+            
+        - id: inventory-service
+          uri: lb://INVENTORY-SERVICE
+          predicates:
+            - Path=/api/inventory/**
+          filters:
+            - AuthenticationFilter
+            
+        - id: selection-service
+          uri: lb://SELECTION-SERVICE
+          predicates:
+            - Path=/api/select/**
+          filters:
+            - AuthenticationFilter
+            
+        - id: notification-service
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/api/notifications/**
+          filters:
+            - AuthenticationFilter
+
+        # ==========================================
+        # OpenAPI /v3/api-docs Aggregator Routes (Public)
+        # ==========================================
+        - id: auth-service-docs
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/auth-service/v3/api-docs
+          filters:
+            - RewritePath=/auth-service/v3/api-docs, /v3/api-docs
+            
+        - id: item-service-docs
+          uri: lb://ITEM-SERVICE
+          predicates:
+            - Path=/item-service/v3/api-docs
+          filters:
+            - RewritePath=/item-service/v3/api-docs, /v3/api-docs
+
+        - id: inventory-service-docs
+          uri: lb://INVENTORY-SERVICE
+          predicates:
+            - Path=/inventory-service/v3/api-docs
+          filters:
+            - RewritePath=/inventory-service/v3/api-docs, /v3/api-docs
+
+        - id: selection-service-docs
+          uri: lb://SELECTION-SERVICE
+          predicates:
+            - Path=/selection-service/v3/api-docs
+          filters:
+            - RewritePath=/selection-service/v3/api-docs, /v3/api-docs
+
+        - id: notification-service-docs
+          uri: lb://NOTIFICATION-SERVICE
+          predicates:
+            - Path=/notification-service/v3/api-docs
+          filters:
+            - RewritePath=/notification-service/v3/api-docs, /v3/api-docs
+
+# ==================================================
+# Swagger UI Aggregator Definition
+# ==================================================
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+		persist-authorization: true
+    urls:
+      - name: Authentication Service
+        url: /auth-service/v3/api-docs
+      - name: Item Service
+        url: /item-service/v3/api-docs
+      - name: Inventory Service
+        url: /inventory-service/v3/api-docs
+      - name: Selection Service
+        url: /selection-service/v3/api-docs
+      - name: Notification Service
+        url: /notification-service/v3/api-docs
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    prefer-ip-address: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always

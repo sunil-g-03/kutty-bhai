@@ -1,0 +1,35 @@
+package com.ecommerce.ims.select.controller;
+
+import com.ecommerce.ims.select.dto.SelectionRequestDto;
+import com.ecommerce.ims.select.dto.SelectionResponseDto;
+import com.ecommerce.ims.select.entity.SelectionRecord;
+import com.ecommerce.ims.select.service.SelectionService;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api/select")
+public class SelectionController {
+
+    @Autowired
+    private SelectionService selectionService;
+
+    @PostMapping
+    public ResponseEntity<SelectionResponseDto> selectItem(@Valid @RequestBody SelectionRequestDto requestDto) {
+        // Triggers Feign validations and retrieves saved record details
+        SelectionRecord record = selectionService.processSelection(requestDto);
+        
+        SelectionResponseDto response = new SelectionResponseDto();
+        response.setTransactionId(record.getId());
+        response.setItemId(record.getItemId());
+        response.setQuantity(record.getQuantity());
+        response.setSelectedAt(record.getSelectedAt());
+        response.setStatus(record.getStatus());
+        response.setMessage("Selection verified and stock deducted successfully!");
+        
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+}

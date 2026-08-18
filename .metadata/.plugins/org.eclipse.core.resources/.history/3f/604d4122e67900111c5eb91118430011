@@ -1,0 +1,5 @@
+package com.ecommerce.ims.auth.service;
+
+public class AuthService {
+
+}

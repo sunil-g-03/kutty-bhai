@@ -1,0 +1,36 @@
+package com.ecommerce.ims.auth.controller;
+
+import com.ecommerce.ims.auth.entity.UserCredential;
+import com.ecommerce.ims.auth.service.AuthService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/auth")
+public class AuthController {
+
+    @Autowired
+    private AuthService service;
+
+    @PostMapping("/register")
+    public ResponseEntity<String> addNewUser(@RequestBody UserCredential user) {
+        return new ResponseEntity<>(service.saveUser(user), HttpStatus.CREATED);
+    }
+
+    @PostMapping("/token")
+    public ResponseEntity<String> getToken(@RequestBody UserCredential user) {
+        return new ResponseEntity<>(service.generateToken(user.getUsername(), user.getPassword()), HttpStatus.OK);
+    }
+
+    @GetMapping("/validate")
+    public ResponseEntity<String> validateToken(@RequestParam("token") String token) {
+        try {
+            service.validateToken(token);
+            return new ResponseEntity<>("Token is valid", HttpStatus.OK);
+        } catch (Exception e) {
+            return new ResponseEntity<>("Token is invalid or expired", HttpStatus.UNAUTHORIZED);
+        }
+    }
+}

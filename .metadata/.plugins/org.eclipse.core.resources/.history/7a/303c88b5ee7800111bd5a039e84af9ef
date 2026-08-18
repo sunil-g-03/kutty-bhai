@@ -1,0 +1,5 @@
+package com.ecommerce.ims.inventory.entity;
+
+public class InventoryEntity {
+
+}

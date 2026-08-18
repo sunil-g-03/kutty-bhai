@@ -1,0 +1,13 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: eureka-server
+
+eureka:
+  client:
+    register-with-eureka: false   # the server itself shouldn't register as a client
+    fetch-registry: false         # it doesn't need to fetch a registry either
+  server:
+    enable-self-preservation: false   # good for local dev; turn ON in production

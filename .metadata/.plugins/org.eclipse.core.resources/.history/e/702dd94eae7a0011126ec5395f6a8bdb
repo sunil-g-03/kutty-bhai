@@ -1,0 +1,63 @@
+package com.ecommerce.ims.item.config;
+
+import com.ecommerce.ims.items.filter.JwtAuthFilter;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@Configuration
+@EnableWebSecurity
+public class SecurityConfig {
+
+    @Autowired
+    private JwtAuthFilter jwtAuthFilter;
+
+    @Bean
+    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+        return http.csrf(csrf -> csrf.disable())
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/v3/api-docs/**", "/v3/api-docs", "/swagger-ui/**").permitAll()
+                        
+                        // EVERYONE can view items
+                        .requestMatchers(HttpMethod.GET, "/api/items/**", "/api/items").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN")
+                        
+                        // ONLY ADMINS can Create, Update, or Delete items
+                        .requestMatchers(HttpMethod.POST, "/api/items/**", "/api/items").hasAuthority("ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/items/**").hasAuthority("ROLE_ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/items/**").hasAuthority("ROLE_ADMIN")
+                        
+                        .anyRequest().authenticated()
+                )
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exceptions -> exceptions
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"error\": \"Unauthorized\"}");
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"error\": \"Forbidden: ADMIN role required.\"}");
+                        })
+                )
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                .build();
+    }
+}
+```
+
+### 3. The "Trailing Slash" Loophole (Spring Security 6 Strictness)
+Notice in the code above I wrote `"/api/items/**", "/api/items"`. 
+
+Spring Security 6 (which Spring Boot 3 uses) is hyper-strict. If we tell it to protect `"/api/inventory"`, but you send a request to `"/api/inventory/"` (with a slash at the end) or `"/api/inventory/add"`, it **skips the role check** and falls down to the `.anyRequest().authenticated()` rule at the bottom, letting the user through!
+* **The Fix:** Go back to your `inventory-service`'s `SecurityConfig.java` and make sure your `requestMatchers` account for sub-paths and trailing slashes by adding `/**`. Change the POST rule to this:
+  ```java
+  .requestMatchers(HttpMethod.POST, "/api/inventory", "/api/inventory/**").hasAuthority("ROLE_ADMIN")

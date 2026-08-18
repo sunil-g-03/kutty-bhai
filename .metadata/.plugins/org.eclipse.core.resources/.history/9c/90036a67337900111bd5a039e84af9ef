@@ -1,0 +1,17 @@
+spring.application.name=item-service
+server.port=8081
+
+# Database Configuration (MySQL)
+spring.datasource.url=jdbc:mysql://localhost:3306/ims
+spring.datasource.username=root
+spring.datasource.password=root
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+
+# JPA / Hibernate Lifecycle Settings
+spring.jpa.database-platform=org.hibernate.dialect.MySQLDialect
+# 'update' automatically creates tables or modifies columns to match your @Entity classes
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+# Enable Java-doc styling mapping if required
+spring.javadoc.enabled=true

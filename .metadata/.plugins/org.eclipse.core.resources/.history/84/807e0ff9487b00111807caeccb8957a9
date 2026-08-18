@@ -1,0 +1,137 @@
+package com.ecommerce.ims.inventory;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.kafka.core.KafkaTemplate;
+
+import com.ecommerce.ims.inventory.dto.InventoryRequestDto;
+import com.ecommerce.ims.inventory.dto.InventoryResponseDto;
+import com.ecommerce.ims.inventory.entity.Inventory;
+import com.ecommerce.ims.inventory.repository.InventoryRepository;
+import com.ecommerce.ims.inventory.service.InventoryServiceImpl;
+
+@ExtendWith(MockitoExtension.class)
+class InventoryServiceApplicationTests {
+
+    @Mock
+    private InventoryRepository repository;
+
+    @Mock
+    private KafkaTemplate<String, String> kafkaTemplate;
+
+    @InjectMocks
+    private InventoryServiceImpl inventoryService;
+
+    private Inventory testInventory;
+    private InventoryRequestDto requestDto;
+
+    @BeforeEach
+    void setUp() {
+        testInventory = new Inventory();
+        testInventory.setId(1L);
+        testInventory.setItemId(100L);
+        testInventory.setQuantity(20);
+        testInventory.setWarehouseLocation("Aisle-1");
+        testInventory.setLastUpdated(LocalDateTime.now());
+
+        requestDto = new InventoryRequestDto();
+        requestDto.setItemId(100L);
+        requestDto.setQuantity(20);
+        requestDto.setWarehouseLocation("Aisle-1");
+    }
+
+    @Test
+    void initializeInventory_ShouldCreateNewStock_WhenItemDoesNotExist() {
+        // Arrange
+        when(repository.findByItemId(100L)).thenReturn(Optional.empty());
+        when(repository.save(any(Inventory.class))).thenReturn(testInventory);
+
+        // Act
+        InventoryResponseDto response = inventoryService.initializeInventory(requestDto);
+
+        // Assert
+        assertNotNull(response);
+        assertEquals(20, response.getQuantity());
+        verify(repository, times(1)).save(any(Inventory.class));
+    }
+
+    @Test
+    void initializeInventory_ShouldThrowException_WhenItemAlreadyExists() {
+        // Arrange
+        when(repository.findByItemId(100L)).thenReturn(Optional.of(testInventory));
+
+        // Act & Assert
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            inventoryService.initializeInventory(requestDto);
+        });
+
+        assertEquals("Inventory for Item ID 100 already exists.", exception.getMessage());
+    }
+
+    @Test
+    void deductStock_ShouldDeductSuccessfully_WithoutKafkaEvent() {
+        // Arrange: Start with 20, deduct 5. End result is 15 (which is >= 5, so NO Kafka alert)
+        when(repository.findByItemId(100L)).thenReturn(Optional.of(testInventory));
+        when(repository.save(any(Inventory.class))).thenReturn(testInventory); // testInventory quantity will be mutated to 15
+
+        // Act
+        InventoryResponseDto response = inventoryService.deductStock(100L, 5);
+
+        // Assert
+        assertEquals(15, testInventory.getQuantity()); // Verify entity was updated
+        assertEquals(15, response.getQuantity());      // Verify DTO reflects update
+        verify(kafkaTemplate, never()).send(anyString(), anyString()); // Ensure NO Kafka message was sent
+    }
+
+    @Test
+    void deductStock_ShouldDeductAndFireKafkaEvent_WhenStockDropsBelowThreshold() {
+        // Arrange: Start with 20, deduct 18. End result is 2 (which is < 5, so Kafka alert SHOULD fire)
+        when(repository.findByItemId(100L)).thenReturn(Optional.of(testInventory));
+        when(repository.save(any(Inventory.class))).thenReturn(testInventory);
+
+        // Act
+        InventoryResponseDto response = inventoryService.deductStock(100L, 18);
+
+        // Assert
+        assertEquals(2, testInventory.getQuantity());
+        
+        // Verify Kafka Template was called EXACTLY once targeting our topic
+        verify(kafkaTemplate, times(1)).send(
+                eq("inventory-events-topic"), 
+                contains("LOW STOCK ALERT: Item ID 100 has dropped to 2 units")
+        );
+    }
+
+    @Test
+    void deductStock_ShouldThrowException_WhenInsufficientStock() {
+        // Arrange: Try to deduct 50 from a stock of 20
+        when(repository.findByItemId(100L)).thenReturn(Optional.of(testInventory));
+
+        // Act & Assert
+        RuntimeException exception = assertThrows(RuntimeException.class, () -> {
+            inventoryService.deductStock(100L, 50);
+        });
+
+        assertEquals("Insufficient stock. Available: 20", exception.getMessage());
+        verify(repository, never()).save(any(Inventory.class)); // Ensure database is never touched
+    }
+}

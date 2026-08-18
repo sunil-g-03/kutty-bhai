@@ -1,0 +1,5 @@
+package com.ecommerce.ims.select.exception;
+
+public class GlobalExceptionHandler {
+
+}

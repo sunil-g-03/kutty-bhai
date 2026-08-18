@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<session version="1.0">
+<refactoring comment="Rename package &apos;com.ecommerce.eureka&apos; to &apos;com.ecommerce.ims.eureka&apos;&#x0D;&#x0A;- Original project: &apos;eureka-server&apos;&#x0D;&#x0A;- Original element: &apos;eureka-server/src/main/java/com.ecommerce.eureka&apos;&#x0D;&#x0A;- Renamed element: &apos;eureka-server/src/main/java/com.ecommerce.ims.eureka&apos;&#x0D;&#x0A;- Update references to refactored element&#x0D;&#x0A;- Update textual occurrences in comments and strings" description="Rename package &apos;com.ecommerce.eureka&apos;" flags="589830" hierarchical="false" id="org.eclipse.jdt.ui.rename.package" input="/src\/main\/java=/optional=/true=/=/maven.pomderived=/true=/&lt;com.ecommerce.eureka" name="com.ecommerce.ims.eureka" qualified="false" references="true" stamp="1783051294655" textual="false" version="1.0"/>
+</session>

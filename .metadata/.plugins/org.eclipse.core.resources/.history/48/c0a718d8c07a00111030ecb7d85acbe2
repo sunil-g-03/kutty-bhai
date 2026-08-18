@@ -1,0 +1,115 @@
+package com.ecommerce.ims.notification;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import com.ecommerce.ims.notification.dto.NotificationRequestDto;
+import com.ecommerce.ims.notification.dto.NotificationResponseDto;
+import com.ecommerce.ims.notification.entity.NotificationRecord;
+import com.ecommerce.ims.notification.exception.ResourceNotFoundException;
+import com.ecommerce.ims.notification.repository.NotificationRepository;
+import com.ecommerce.ims.notification.service.NotificationServiceImpl;
+
+@ExtendWith(MockitoExtension.class)
+class NotificationServiceTest {
+
+    @Mock
+    private NotificationRepository notificationRepository;
+
+    @InjectMocks
+    private NotificationServiceImpl notificationService;
+
+    private NotificationRecord testRecord;
+    private NotificationRequestDto requestDto;
+
+    @BeforeEach
+    void setUp() {
+        testRecord = new NotificationRecord();
+        testRecord.setId(1L);
+        testRecord.setMessage("LOW STOCK ALERT: Item 100");
+        testRecord.setStatus("UNREAD");
+        testRecord.setReceivedAt(LocalDateTime.now());
+
+        requestDto = new NotificationRequestDto();
+        requestDto.setMessage("Manual System Alert");
+    }
+
+    @Test
+    void getNotificationById_ShouldReturnDto_WhenRecordExists() {
+        // Arrange
+        when(notificationRepository.findById(1L)).thenReturn(Optional.of(testRecord));
+
+        // Act
+        NotificationResponseDto response = notificationService.getNotificationById(1L);
+
+        // Assert
+        assertNotNull(response);
+        assertEquals("LOW STOCK ALERT: Item 100", response.getMessage());
+        assertEquals("UNREAD", response.getStatus());
+    }
+
+    @Test
+    void getNotificationById_ShouldThrowException_WhenRecordDoesNotExist() {
+        // Arrange
+        when(notificationRepository.findById(99L)).thenReturn(Optional.empty());
+
+        // Act & Assert
+        ResourceNotFoundException exception = assertThrows(ResourceNotFoundException.class, () -> {
+            notificationService.getNotificationById(99L);
+        });
+
+        assertEquals("Notification with ID 99 not found.", exception.getMessage());
+    }
+
+    @Test
+    void createNotification_ShouldSaveWithDefaultStatus_WhenStatusNotProvided() {
+        // Arrange: The requestDto does NOT have a status set
+        when(notificationRepository.save(any(NotificationRecord.class))).thenAnswer(invocation -> {
+            NotificationRecord saved = invocation.getArgument(0);
+            saved.setId(2L);
+            saved.setReceivedAt(LocalDateTime.now());
+            return saved;
+        });
+
+        // Act
+        NotificationResponseDto response = notificationService.createNotification(requestDto);
+
+        // Assert
+        assertNotNull(response);
+        assertEquals("Manual System Alert", response.getMessage());
+        assertEquals("UNREAD", response.getStatus()); // Verify it defaulted to UNREAD
+        verify(notificationRepository, times(1)).save(any(NotificationRecord.class));
+    }
+
+    @Test
+    void processAndSaveAlert_ShouldSaveKafkaMessageAsUnread() {
+        // Arrange: We don't need a mock return for void methods, just verify the save was called
+        String kafkaMessage = "KAFKA EVENT: Immediate Action Required";
+
+        // Act
+        notificationService.processAndSaveAlert(kafkaMessage);
+
+        // Assert
+        // Capture the object that was passed to the repository and check its values!
+        verify(notificationRepository, times(1)).save(argThat(record -> 
+            record.getMessage().equals("KAFKA EVENT: Immediate Action Required") &&
+            record.getStatus().equals("UNREAD")
+        ));
+    }
+}

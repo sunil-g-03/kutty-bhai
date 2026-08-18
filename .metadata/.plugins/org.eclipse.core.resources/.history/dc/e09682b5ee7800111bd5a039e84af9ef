@@ -1,0 +1,5 @@
+package com.ecommerce.ims.inventory.service;
+
+public interface InventoryService {
+
+}

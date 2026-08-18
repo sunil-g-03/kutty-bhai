@@ -1,0 +1,5 @@
+package com.ecommerce.ims.gateway.filter;
+
+public class AuthenticationFilter {
+
+}

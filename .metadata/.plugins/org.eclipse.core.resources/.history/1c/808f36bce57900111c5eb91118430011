@@ -1,0 +1,5 @@
+package com.ecommerce.ims.auth.repository;
+
+public interface UserCredentialRepository {
+
+}

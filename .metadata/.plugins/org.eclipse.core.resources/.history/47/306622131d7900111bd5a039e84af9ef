@@ -1,0 +1,5 @@
+package com.ecommerce.ims.notification.dto;
+
+public class NotificationRequestDto {
+
+}

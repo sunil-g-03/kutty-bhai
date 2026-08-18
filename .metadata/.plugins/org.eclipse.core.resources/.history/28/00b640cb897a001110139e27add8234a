@@ -1,0 +1,5 @@
+package com.ecommerce.ims.notification.config;
+
+public class SecurityConfig {
+
+}

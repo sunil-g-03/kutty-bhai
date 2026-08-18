@@ -1,0 +1,48 @@
+package com.ecommerce.ims.select.service.impl;
+
+import com.ecommerce.ims.select.dto.SelectionRequestDto;
+import com.ecommerce.ims.select.dto.SelectionResponseDto;
+import com.ecommerce.ims.select.entity.SelectionRecord;
+import com.ecommerce.ims.select.repository.SelectionRepository;
+import com.ecommerce.ims.select.service.SelectionService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+@Service
+public class SelectionServiceImpl implements SelectionService {
+
+    @Autowired
+    private SelectionRepository selectionRepository;
+
+    @Override
+    public SelectionResponseDto processSelection(SelectionRequestDto requestDto) {
+        
+        // -----------------------------------------------------------------
+        // TODO: LATER WE WILL ADD FEIGN CLIENT HERE
+        // 1. Call Item Service to verify itemId exists
+        // 2. Call Inventory Service to deduct the quantity
+        // If either fails, we throw an exception and stop the process.
+        // -----------------------------------------------------------------
+
+        // For now, we simply log the transaction in our database
+        SelectionRecord record = new SelectionRecord();
+        record.setItemId(requestDto.getItemId());
+        record.setQuantity(requestDto.getQuantity());
+        record.setStatus("SUCCESS");
+
+        SelectionRecord savedRecord = selectionRepository.save(record);
+
+        return mapToDto(savedRecord);
+    }
+
+    private SelectionResponseDto mapToDto(SelectionRecord record) {
+        SelectionResponseDto dto = new SelectionResponseDto();
+        dto.setTransactionId(record.getId());
+        dto.setItemId(record.getItemId());
+        dto.setQuantity(record.getQuantity());
+        dto.setSelectedAt(record.getSelectedAt());
+        dto.setStatus(record.getStatus());
+        dto.setMessage("Item selection processed successfully.");
+        return dto;
+    }
+}

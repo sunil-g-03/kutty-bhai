@@ -1,0 +1,34 @@
+package com.ecommerce.ims.item.config;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+
+import io.swagger.v3.oas.models.OpenAPI;
+import io.swagger.v3.oas.models.info.Contact;
+import io.swagger.v3.oas.models.info.Info;
+
+/**
+ * Configuration class to set up OpenAPI/Swagger documentation 
+ * for the Item Service Catalog API.
+ */
+@Configuration
+public class OpenApiConfig {
+
+    /**
+     * Configures the global OpenAPI bean with custom metadata, titles, 
+     * and versioning definitions for the item endpoints.
+     *
+     * @return custom configured OpenAPI metadata instance
+     */
+    @Bean
+    public OpenAPI customOpenAPI() {
+        return new OpenAPI()
+                .info(new Info()
+                        .title("Item Service API Catalog")
+                        .version("1.0.0")
+                        .description("Production-grade API endpoints managing the complete item registry system.")
+                        .contact(new Contact()
+                                .name("IMS Architecture Team")
+                                .email("architecture@ecommerce.com")));
+    }
+}

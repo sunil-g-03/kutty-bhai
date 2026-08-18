@@ -1,0 +1,5 @@
+package com.ecommerce.ims.auth.config;
+
+public class OpenApiConfig {
+
+}
